@@ -2,14 +2,25 @@
 
 import { useEffect, useRef } from "react";
 import { audioState } from "@/lib/audioState";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useIsTouchDevice } from "@/hooks/useIsTouchDevice";
 
 export function AnimatedMesh() {
   const svgRef = useRef<SVGSVGElement>(null);
   const mouseRef = useRef({ x: 0, y: 0 });
   const frameRef = useRef<number>(0);
   const beatRef = useRef<number>(0);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const isTouchDevice = useIsTouchDevice();
 
   useEffect(() => {
+    // Skip the continuous SVG animation on touch devices and for users who
+    // prefer reduced motion — it is purely decorative and costly on mobile.
+    if (prefersReducedMotion || isTouchDevice) return;
+
+    const svg = svgRef.current;
+    if (!svg) return;
+
     const nodeCount = 25;
     const nodes: { x: number; y: number; vx: number; vy: number; baseR: number }[] = [];
 
@@ -65,9 +76,15 @@ export function AnimatedMesh() {
       }
     }
 
+    const circles = svg.querySelectorAll("circle");
+    const lines = svg.querySelectorAll("line");
+
     function animate() {
-      const svg = svgRef.current;
-      if (!svg) return;
+      // Pause the animation while the tab is hidden to save battery/CPU.
+      if (document.hidden) {
+        frameRef.current = requestAnimationFrame(animate);
+        return;
+      }
 
       simulateBeat();
 
@@ -90,9 +107,6 @@ export function AnimatedMesh() {
           node.vy -= dy * 0.001;
         }
       });
-
-      const circles = svg.querySelectorAll("circle");
-      const lines = svg.querySelectorAll("line");
 
       circles.forEach((circle, i) => {
         if (nodes[i]) {
@@ -134,7 +148,9 @@ export function AnimatedMesh() {
       window.removeEventListener("mousemove", handleMouse);
       cancelAnimationFrame(frameRef.current);
     };
-  }, []);
+  }, [prefersReducedMotion, isTouchDevice]);
+
+  if (prefersReducedMotion || isTouchDevice) return null;
 
   const lineCount = (25 * 24) / 2;
 

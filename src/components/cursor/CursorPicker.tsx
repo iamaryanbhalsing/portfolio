@@ -25,11 +25,12 @@ export function CursorPicker() {
     <div ref={pickerRef} className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border border-border/60 bg-surface/80 text-muted-foreground hover:text-foreground hover:border-brand/30 transition-all duration-200"
+        className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-medium border border-border/60 bg-surface/80 text-muted-foreground hover:text-foreground hover:border-brand/30 transition-all duration-200"
         title="Cursor style"
+        aria-label="Cursor style"
       >
         <span className="text-sm leading-none">{current?.icon}</span>
-        Cursor
+        <span className="hidden lg:inline">Cursor</span>
       </button>
 
       {isOpen && (

@@ -95,7 +95,7 @@ export function ContributionHeatmap() {
             ref={svgRef}
             width={labelWidth + weeks * totalSize}
             height={headerHeight + days * totalSize + 10}
-            className="w-full h-auto"
+            className="h-auto w-full min-w-[680px]"
           >
             {/* Month labels */}
             {MONTHS.map((month, i) => (

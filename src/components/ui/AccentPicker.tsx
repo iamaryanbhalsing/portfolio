@@ -24,14 +24,15 @@ export function AccentPicker() {
     <div ref={pickerRef} className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border border-border/60 bg-surface/80 text-muted-foreground hover:text-foreground hover:border-brand/30 transition-all duration-200"
+        className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-full text-xs font-medium border border-border/60 bg-surface/80 text-muted-foreground hover:text-foreground hover:border-brand/30 transition-all duration-200"
         title="Accent color"
+        aria-label="Accent color"
       >
         <span
           className="w-3 h-3 rounded-full border border-white/20 transition-colors duration-300"
           style={{ backgroundColor: current?.color }}
         />
-        Accent
+        <span className="hidden lg:inline">Accent</span>
       </button>
 
       {isOpen && (

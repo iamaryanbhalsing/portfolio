@@ -85,8 +85,10 @@ export function MusicPlayer() {
   const pendingPlayRef = useRef(false);
   const track = playlist[0];
 
-  // Initialize YouTube player
+  // Initialize YouTube player (lazy: only once the player panel is opened)
   useEffect(() => {
+    if (!isOpen) return;
+
     let cancelled = false;
 
     loadYouTubeAPI().then(() => {
@@ -144,7 +146,7 @@ export function MusicPlayer() {
     });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [isOpen]);
 
   // Track elapsed time
   useEffect(() => {
@@ -262,7 +264,7 @@ export function MusicPlayer() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         {...cursorHandlers}
-        className={`fixed bottom-6 left-6 z-50 flex items-center justify-center w-14 h-14 rounded-2xl transition-all duration-500 ${
+        className={`fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-50 flex items-center justify-center w-14 h-14 rounded-2xl transition-all duration-500 ${
           isOpen
             ? "bg-white/10 backdrop-blur-xl border border-white/10 shadow-2xl rotate-90"
             : isPlaying
@@ -285,7 +287,7 @@ export function MusicPlayer() {
 
       {/* Player panel */}
       <div
-        className={`fixed bottom-24 left-6 z-50 w-80 rounded-3xl overflow-hidden transition-all duration-500 ${
+        className={`fixed bottom-20 left-4 right-4 sm:bottom-24 sm:left-6 sm:right-auto z-50 w-auto sm:w-80 rounded-3xl overflow-hidden transition-all duration-500 ${
           isOpen
             ? "opacity-100 translate-y-0 pointer-events-auto scale-100"
             : "opacity-0 translate-y-6 pointer-events-none scale-95"

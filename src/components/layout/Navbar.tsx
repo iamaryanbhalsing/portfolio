@@ -62,7 +62,7 @@ export function Navbar() {
             </span>
           </Link>
 
-          <ul className="hidden md:flex items-center gap-6 text-sm">
+          <ul className="hidden md:flex items-center gap-4 lg:gap-6 text-sm">
             {navLinks.map((link) => (
               <li key={link.href}>
                 <a
@@ -86,7 +86,7 @@ export function Navbar() {
             ))}
           </ul>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <CursorPicker />
             <AccentPicker />
             <ThemeToggle />

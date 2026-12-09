@@ -109,13 +109,13 @@ export function Hero() {
   }, [prefersReducedMotion, isTouchDevice]);
 
   return (
-    <section id="hero" ref={heroRef} className="relative overflow-hidden min-h-screen flex items-center">
+    <section id="hero" ref={heroRef} className="relative overflow-hidden min-h-[100svh] flex items-center">
       {/* Background gradient blob */}
       <div className="hero-bg absolute inset-0 -z-10">
         <div className="absolute top-[-200px] left-1/2 -translate-x-1/2 w-[800px] h-[800px] rounded-full bg-brand/8 blur-[120px]" />
       </div>
 
-      <div className="mx-auto max-w-[900px] px-4 sm:px-6 lg:px-8 py-20 text-center relative z-10">
+      <div className="mx-auto w-full min-w-0 max-w-[900px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20 text-center relative z-10">
         {/* Profile photo with glow ring + availability badge + 3D tilt */}
         <div className="mb-8 hero-badge">
           <div className="relative inline-block">
@@ -144,7 +144,7 @@ export function Hero() {
         </div>
 
         {/* Name — letter-by-letter animated reveal */}
-        <h1 className="hero-title font-heading text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-none mb-4 animated-gradient-text">
+        <h1 className="hero-title font-heading text-3xl min-[380px]:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-none mb-4 animated-gradient-text">
           Aryan Bhalsing
         </h1>
 
@@ -231,14 +231,14 @@ export function Hero() {
         </div>
 
         {/* Quick stats — glass cards */}
-        <div className="hero-meta flex items-center justify-center gap-4 text-sm text-muted-foreground">
-          <div className="glass rounded-xl px-5 py-3 text-center">
+        <div className="hero-meta flex items-center justify-center gap-2 sm:gap-4 text-sm text-muted-foreground">
+          <div className="glass rounded-xl px-3 sm:px-5 py-3 text-center">
             <StatCounter target={30} suffix="+" label="Repos" delay={800} />
           </div>
-          <div className="glass rounded-xl px-5 py-3 text-center">
+          <div className="glass rounded-xl px-3 sm:px-5 py-3 text-center">
             <StatCounter target={95} suffix="+" label="Stars" delay={950} />
           </div>
-          <div className="glass rounded-xl px-5 py-3 text-center">
+          <div className="glass rounded-xl px-3 sm:px-5 py-3 text-center">
             <StatCounter target={6} suffix="+" label="Tech" delay={1100} />
           </div>
         </div>

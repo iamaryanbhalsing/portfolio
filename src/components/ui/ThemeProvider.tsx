@@ -87,10 +87,18 @@ export function ThemeToggle() {
   return (
     <button
       onClick={cycleTheme}
-      className="px-3 py-1.5 rounded-full text-xs font-medium border border-border/60 bg-surface/80 text-muted-foreground hover:text-foreground hover:border-brand/30 transition-all duration-200"
+      className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium border border-border/60 bg-surface/80 text-muted-foreground hover:text-foreground hover:border-brand/30 transition-all duration-200"
       title={mounted ? `Theme: ${current?.label}` : "Theme"}
+      aria-label={mounted ? `Theme: ${current?.label}` : "Theme"}
     >
-      {mounted ? <>{current?.icon} {current?.label}</> : "\u2600\uFE0F Theme"}
+      {mounted ? (
+        <>
+          <span className="leading-none">{current?.icon}</span>
+          <span className="hidden lg:inline">{current?.label}</span>
+        </>
+      ) : (
+        <span className="leading-none">{"\u2600\uFE0F"}</span>
+      )}
     </button>
   );
 }
