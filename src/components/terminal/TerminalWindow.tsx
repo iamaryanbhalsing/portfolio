@@ -1,65 +1,106 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTerminal } from "@/hooks/useTerminal";
+import { useTheme } from "@/components/ui/ThemeProvider";
 import { TerminalOutput } from "./TerminalOutput";
 import { TerminalInput } from "./TerminalInput";
+import type { TerminalLine } from "@/lib/terminalTypes";
+
+const BOOT_MESSAGES: { type: TerminalLine["type"]; text: string }[] = [
+  { type: "system", text: "AryanOS 2.0 — personal shell" },
+  { type: "output", text: "Mounting /dev/portfolio ................ ok" },
+  { type: "output", text: "Loading modules: projects · skills · themes · hire" },
+  { type: "success", text: "Availability ........................... open" },
+  { type: "info", text: "All systems nominal. Type 'help' or run 'now'." },
+];
 
 export function TerminalWindow({ onClose }: { onClose: () => void }) {
-  const { lines, processCommand, clearLines, navigateHistory, currentHistoryCommand, inputRef } = useTerminal();
+  const { theme, setTheme, accent, setAccent } = useTheme();
   const [booted, setBooted] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const navigate = useCallback(
+    (target: string) => {
+      onClose();
+      window.setTimeout(() => {
+        document.getElementById(target)?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 120);
+    },
+    [onClose]
+  );
+
+  const {
+    lines,
+    processCommand,
+    addLines,
+    navigateHistory,
+    currentHistoryCommand,
+    inputRef,
+  } = useTerminal({
+    theme,
+    accent,
+    setTheme,
+    setAccent,
+    onNavigate: navigate,
+    onClose,
+  });
+
+  const actions = useMemo(
+    () => ({ navigate, close: onClose }),
+    [navigate, onClose]
+  );
+
   useEffect(() => {
-    const bootMessages = [
-      { text: "Initializing portfolio terminal...", delay: 200 },
-      { text: "Loading modules...", delay: 300 },
-      { text: "Connecting to creative-engine...", delay: 250 },
-      { text: "Compiling passion.exe...", delay: 350 },
-      { text: "Verifying caffeine levels... OK", delay: 150 },
-      { text: "", delay: 50 },
-      { text: "Welcome! Type 'help' to get started.", delay: 0 },
-    ];
+    const timers = BOOT_MESSAGES.map((message, index) =>
+      window.setTimeout(() => {
+        addLines([
+          {
+            id: `boot-${index}`,
+            type: message.type,
+            content: message.text,
+          },
+        ]);
+        if (index === BOOT_MESSAGES.length - 1) setBooted(true);
+      }, 160 + index * 170)
+    );
 
-    let i = 0;
-    const runBoot = () => {
-      if (i < bootMessages.length) {
-        const msg = bootMessages[i];
-        if (msg.text) {
-          processCommand(`echo "${msg.text}"`);
-          // Actually just add as system line
-        }
-        i++;
-        setTimeout(runBoot, msg.delay);
-      } else {
-        setBooted(true);
-      }
-    };
-
-    // Simpler: just set boot complete after delay
-    const timer = setTimeout(() => setBooted(true), 1200);
-    return () => clearTimeout(timer);
-  }, []);
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [addLines]);
 
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
-    }
-  }, [lines]);
+    const container = containerRef.current;
+    if (!container) return;
+    const frame = requestAnimationFrame(() => {
+      container.scrollTop = container.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [lines, booted]);
 
   return (
     <div className="terminal-overlay" onClick={onClose}>
       <div
         className="terminal-window"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="AryanOS personal terminal"
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="terminal-chrome">
           <div className="terminal-dots">
-            <span className="terminal-dot terminal-dot-red" onClick={onClose} />
+            <button
+              type="button"
+              className="terminal-dot terminal-dot-red"
+              onClick={onClose}
+              aria-label="Close terminal"
+            />
             <span className="terminal-dot terminal-dot-yellow" />
             <span className="terminal-dot terminal-dot-green" />
           </div>
-          <div className="terminal-title">portfolio — bash</div>
+          <div className="terminal-title">visitor@portfolio: ~ — personal-os</div>
           <div className="terminal-dots invisible">
             <span className="terminal-dot" />
             <span className="terminal-dot" />
@@ -68,22 +109,24 @@ export function TerminalWindow({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="terminal-body" ref={containerRef}>
+          <TerminalOutput lines={lines} actions={actions} />
+
           {!booted && (
             <div className="terminal-line system">
-              <span className="terminal-text typing-animation">Initializing portfolio terminal...</span>
+              <span className="terminal-text typing-animation">
+                starting personal-os...
+              </span>
             </div>
           )}
+
           {booted && (
-            <>
-              <TerminalOutput lines={lines} />
-              <TerminalInput
-                ref={inputRef}
-                onSubmit={processCommand}
-                onHistoryUp={() => navigateHistory("up")}
-                onHistoryDown={() => navigateHistory("down")}
-                historyValue={currentHistoryCommand}
-              />
-            </>
+            <TerminalInput
+              ref={inputRef}
+              onSubmit={processCommand}
+              onHistoryUp={() => navigateHistory("up")}
+              onHistoryDown={() => navigateHistory("down")}
+              historyValue={currentHistoryCommand}
+            />
           )}
         </div>
       </div>

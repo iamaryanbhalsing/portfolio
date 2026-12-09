@@ -4,10 +4,10 @@
 
 | Layer | Technology | Version |
 |---|---|---|
-| Framework | Next.js (App Router + Turbopack) | 16.2.10 |
+| Framework | Next.js (App Router + Turbopack) | 16.5.1 |
 | UI Library | React | 19.2.4 |
 | Styling | Tailwind CSS v4 | 4.x |
-| Components | shadcn/ui (v4) | 4.13.0 |
+| Components | shadcn/ui (v4) | 4.24.1 |
 | Animation | anime.js v4 | 4.5.0 |
 | Smooth Scroll | Lenis | 1.3.25 |
 | 3D | React Three Fiber + Drei + Three.js | 9.6.1 / 10.7.7 / 0.185.1 |
@@ -51,7 +51,7 @@ portfolio/
 │   │   ├── layout/            # Navbar + Footer
 │   │   ├── projects/          # Project cards + filtering
 │   │   ├── skills/            # Skills grid + SkillBar + SkillRadar
-│   │   ├── terminal/          # Terminal easter egg (5 files)
+│   │   ├── terminal/          # Personal OS terminal + widgets/
 │   │   ├── testimonials/      # Testimonial carousel
 │   │   ├── timeline/          # Experience/Education timeline
 │   │   └── ui/                # Shared UI components (15 files)
@@ -60,7 +60,8 @@ portfolio/
 │   │   ├── projects.ts
 │   │   ├── skills.ts
 │   │   ├── testimonials.ts
-│   │   └── timeline.ts
+│   │   ├── timeline.ts
+│   │   └── personalOs.ts      # `now` / `hire` command content
 │   ├── hooks/                 # Custom React hooks
 │   │   ├── useActiveSection.ts
 │   │   ├── useIsTouchDevice.ts
@@ -70,8 +71,8 @@ portfolio/
 │   │   └── useTerminal.ts
 │   ├── lib/
 │   │   ├── anime.ts           # All animation functions
-│   │   ├── utils.ts           # cn() helper
-│   │   └── commands/          # (empty — commands are in useTerminal.ts)
+│   │   ├── terminalTypes.ts   # Shared Personal OS line/widget types
+│   │   └── utils.ts           # cn() helper
 │   └── styles/
 │       └── cursor.css         # Cursor dot/ring/trail/spotlight styles
 ```
@@ -183,52 +184,73 @@ All animations use anime.js v4 named exports (`animate`, `stagger`). Every funct
 
 ---
 
-## Terminal Easter Egg
+## Personal OS Terminal
+
+The terminal is a lightweight personal OS rather than a static easter egg: it boots, runs commands with effects, and renders interactive widgets that can drive the real page.
 
 ### Files
 
 | File | Purpose |
 |---|---|
 | `Terminal.tsx` | Toggle logic (Ctrl+`), Escape to close |
-| `TerminalWindow.tsx` | Chrome (title bar), boot sequence, CRT scanline overlay |
+| `TerminalWindow.tsx` | Chrome, boot sequence, auto-scroll, shell wiring |
 | `TerminalInput.tsx` | Blinking cursor, command history (up/down arrows), Ctrl+L clear |
-| `TerminalOutput.tsx` | Color-coded line rendering (input/output/error/system/success/info/ascii) |
-| `useTerminal.ts` | Command registry, execution, history management |
+| `TerminalOutput.tsx` | Color-coded line rendering + widget dispatcher |
+| `widgets/ProjectsWidget.tsx` | Filterable, expandable project list |
+| `widgets/SkillsWidget.tsx` | Animated skill tree with proficiency bars |
+| `widgets/HireWidget.tsx` | Availability panel + mailto contact form |
+| `widgets/HackWidget.tsx` | Matrix rain easter egg (reduced-motion safe) |
+| `useTerminal.ts` | Command registry, execution, history, effects |
+| `config/personalOs.ts` | Content for `now`, `hire`, and availability |
+| `lib/terminalTypes.ts` | Shared line, widget, and effect types |
 
-### 16 Commands
+### Commands
 
 | Command | Description |
 |---|---|
-| `help [cmd]` | List commands or show command details |
+| `help [cmd]` | Grouped command list or details for one command |
 | `whoami` | Developer info |
 | `about` | About the developer |
-| `skills` | List technical skills |
-| `projects` | Show projects |
+| `now` | What I'm building, learning, and using right now |
+| `projects [filter]` | Interactive project list with category filters |
+| `skills [category]` | Animated skill tree with proficiency bars |
+| `hire` | Availability, roles, response time, and contact form |
+| `theme [name]` | Switch theme: midnight, ocean, forest, sunset, purple |
+| `accent [name]` | Switch accent: sky, emerald, amber, rose, violet |
+| `open [section]` | Scroll to a portfolio section (aliases: `goto`, `go`) |
 | `experience` | Work experience |
 | `education` | Education history |
 | `contact` | Contact info |
 | `certifications` | List certifications |
 | `github` | GitHub profile link |
 | `joke` | Random dev joke |
+| `hack` / `matrix` | Matrix rain animation |
 | `neofetch` | System info display |
 | `banner` | ASCII art banner |
+| `echo <text>` | Print text |
 | `clear` | Clear terminal |
 | `sudo` | Easter egg |
 
 ### Adding a New Command
 
-In `src/hooks/useTerminal.ts`, add:
+In `src/hooks/useTerminal.ts`, use the `line()` helper and return an optional effect:
 
 ```ts
-registerCommand("newcmd", {
-  description: "What it does",
-  usage: "newcmd [args]",
-  handler: (args) => [
-    { id: crypto.randomUUID(), type: "output", content: "Result" },
-  ],
-  aliases: ["nc"],  // optional
+registerCommand("resume", {
+  description: "Jump to the contact section",
+  usage: "resume",
+  handler: () => ({
+    lines: [line("success", "Opening contact...")],
+    effect: { kind: "navigate", target: "contact" },
+  }),
+  aliases: ["cv"], // optional
 });
 ```
+
+Effects available: `theme`, `accent`, `navigate`, `close`.
+To add a new widget: extend `TerminalWidget` in `src/lib/terminalTypes.ts`, render it in `TerminalOutput.tsx`, then return `line("widget", "", { kind: "your-widget" })` from a command.
+
+Update `src/config/personalOs.ts` whenever your current focus or availability changes — `now` and `hire` read from it directly.
 
 ---
 

@@ -1,8 +1,12 @@
 "use client";
 
-import { type TerminalLine } from "@/hooks/useTerminal";
+import type { TerminalLine, WidgetActions } from "@/lib/terminalTypes";
+import { ProjectsWidget } from "./widgets/ProjectsWidget";
+import { SkillsWidget } from "./widgets/SkillsWidget";
+import { HireWidget } from "./widgets/HireWidget";
+import { HackWidget } from "./widgets/HackWidget";
 
-function LineContent({ line }: { line: TerminalLine }) {
+function LineContent({ line, actions }: { line: TerminalLine; actions: WidgetActions }) {
   const classMap: Record<string, string> = {
     input: "terminal-input-line",
     output: "terminal-output",
@@ -22,6 +26,31 @@ function LineContent({ line }: { line: TerminalLine }) {
     );
   }
 
+  if (line.type === "widget" && line.widget) {
+    switch (line.widget.kind) {
+      case "projects":
+        return (
+          <ProjectsWidget
+            initialFilter={line.widget.initialFilter}
+            actions={actions}
+          />
+        );
+      case "skills":
+        return (
+          <SkillsWidget
+            initialCategory={line.widget.initialCategory}
+            actions={actions}
+          />
+        );
+      case "hire":
+        return <HireWidget actions={actions} />;
+      case "hack":
+        return <HackWidget />;
+      default:
+        return null;
+    }
+  }
+
   if (line.type === "ascii") {
     return (
       <pre className="terminal-ascii">
@@ -37,11 +66,17 @@ function LineContent({ line }: { line: TerminalLine }) {
   );
 }
 
-export function TerminalOutput({ lines }: { lines: TerminalLine[] }) {
+export function TerminalOutput({
+  lines,
+  actions,
+}: {
+  lines: TerminalLine[];
+  actions: WidgetActions;
+}) {
   return (
     <div className="terminal-output-area">
       {lines.map((line) => (
-        <LineContent key={line.id} line={line} />
+        <LineContent key={line.id} line={line} actions={actions} />
       ))}
     </div>
   );

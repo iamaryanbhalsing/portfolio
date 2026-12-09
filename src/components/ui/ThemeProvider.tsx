@@ -104,4 +104,4 @@ export function ThemeToggle() {
 }
 
 export { THEMES, ACCENTS };
-export type { Accent };
+export type { Theme, Accent };

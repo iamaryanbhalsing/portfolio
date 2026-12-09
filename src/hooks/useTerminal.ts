@@ -1,14 +1,33 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
+import {
+  PROJECT_CATEGORIES,
+  projects,
+  type ProjectCategory,
+} from "@/config/projects";
+import { skillCategories } from "@/config/skills";
+import { certifications } from "@/config/certifications";
+import { personalOS } from "@/config/personalOs";
+import {
+  ACCENTS,
+  THEMES,
+  type Accent,
+  type Theme,
+} from "@/components/ui/ThemeProvider";
+import type {
+  CommandResult,
+  TerminalEffect,
+  TerminalLine,
+  TerminalWidget,
+} from "@/lib/terminalTypes";
 
-export interface TerminalLine {
-  id: string;
-  type: "input" | "output" | "error" | "system" | "success" | "info" | "ascii";
-  content: string;
+interface CommandContext {
+  theme: Theme;
+  accent: Accent;
 }
 
-type CommandHandler = (args: string[]) => TerminalLine[];
+type CommandHandler = (args: string[], context: CommandContext) => CommandResult;
 
 interface CommandDefinition {
   handler: CommandHandler;
@@ -17,7 +36,24 @@ interface CommandDefinition {
   aliases?: string[];
 }
 
+export type { TerminalLine };
+
 const commands: Record<string, CommandDefinition> = {};
+let lineId = 0;
+
+function line(
+  type: TerminalLine["type"],
+  content: string,
+  widget?: TerminalWidget
+): TerminalLine {
+  lineId += 1;
+  return {
+    id: `terminal-line-${lineId}`,
+    type,
+    content,
+    ...(widget ? { widget } : {}),
+  };
+}
 
 function registerCommand(name: string, def: CommandDefinition) {
   commands[name] = def;
@@ -26,39 +62,185 @@ function registerCommand(name: string, def: CommandDefinition) {
   });
 }
 
+const SECTIONS = [
+  "hero",
+  "projects",
+  "skills",
+  "skills-radar",
+  "experience",
+  "certifications",
+  "testimonials",
+  "github",
+  "about",
+  "contact",
+];
+
+const PROJECT_FILTER_ALIASES: Record<string, ProjectCategory | "all"> = {
+  all: "all",
+  ai: "ai",
+  ml: "ai",
+  "ai/ml": "ai",
+  machine: "ai",
+  security: "security",
+  sec: "security",
+  fullstack: "fullstack",
+  "full-stack": "fullstack",
+  web: "fullstack",
+  cloud: "cloud",
+};
+
+const SKILL_CATEGORY_ALIASES: Record<string, string> = {
+  all: "all",
+  languages: "Languages",
+  language: "Languages",
+  lang: "Languages",
+  frameworks: "Frameworks & Libraries",
+  framework: "Frameworks & Libraries",
+  libraries: "Frameworks & Libraries",
+  security: "Security & OSINT",
+  sec: "Security & OSINT",
+  osint: "Security & OSINT",
+  tools: "Tools & Platforms",
+  tool: "Tools & Platforms",
+  platforms: "Tools & Platforms",
+};
+
+const THEME_ALIASES: Record<string, Theme> = {
+  dark: "dark",
+  midnight: "dark",
+  ocean: "ocean",
+  blue: "ocean",
+  forest: "forest",
+  green: "forest",
+  sunset: "sunset",
+  orange: "sunset",
+  warm: "sunset",
+  purple: "purple",
+  violet: "purple",
+};
+
+const ACCENT_ALIASES: Record<string, Accent> = {
+  sky: "sky",
+  blue: "sky",
+  emerald: "emerald",
+  green: "emerald",
+  amber: "amber",
+  yellow: "amber",
+  rose: "rose",
+  red: "rose",
+  violet: "violet",
+  purple: "violet",
+};
+
+const HELP_GROUPS: { title: string; commands: string[] }[] = [
+  {
+    title: "core",
+    commands: ["help", "whoami", "about", "now", "contact", "hire", "theme", "accent", "open", "clear"],
+  },
+  {
+    title: "portfolio",
+    commands: ["projects", "skills", "experience", "education", "certifications", "github"],
+  },
+  {
+    title: "fun",
+    commands: ["neofetch", "banner", "joke", "hack", "sudo", "echo"],
+  },
+];
+
+function resolveProjectFilter(query: string): ProjectCategory | "all" | null {
+  const q = query.toLowerCase();
+  if (PROJECT_FILTER_ALIASES[q]) return PROJECT_FILTER_ALIASES[q];
+  const category = PROJECT_CATEGORIES.find(
+    (item) => item.key === q || item.label.toLowerCase() === q
+  );
+  return category ? category.key : null;
+}
+
+function findProject(query: string) {
+  const q = query.trim().toLowerCase();
+  const exact = projects.find((project) => project.id.toLowerCase() === q);
+  if (exact) return exact;
+  return (
+    projects.find(
+      (project) =>
+        project.title.toLowerCase().includes(q) || project.id.toLowerCase().includes(q)
+    ) ?? null
+  );
+}
+
+function resolveSkillCategory(query: string): string | null {
+  const q = query.toLowerCase();
+  if (SKILL_CATEGORY_ALIASES[q]) return SKILL_CATEGORY_ALIASES[q];
+  return (
+    skillCategories.find(
+      (category) =>
+        category.title.toLowerCase() === q || category.title.toLowerCase().startsWith(q)
+    )?.title ?? null
+  );
+}
+
+function resolveTheme(query: string): Theme | null {
+  const q = query.toLowerCase();
+  if (THEME_ALIASES[q]) return THEME_ALIASES[q];
+  return THEMES.find((theme) => theme.label.toLowerCase() === q)?.key ?? null;
+}
+
+function resolveAccent(query: string): Accent | null {
+  const q = query.toLowerCase();
+  if (ACCENT_ALIASES[q]) return ACCENT_ALIASES[q];
+  return ACCENTS.find((accent) => accent.label.toLowerCase() === q)?.key ?? null;
+}
+
+function themeList(current: Theme): TerminalLine[] {
+  return THEMES.map((theme) =>
+    line(
+      theme.key === current ? "success" : "output",
+      `  ${theme.key === current ? "●" : "○"} ${theme.key.padEnd(10)} ${theme.label} ${theme.icon}`
+    )
+  );
+}
+
 // === HELP ===
 registerCommand("help", {
   description: "Display available commands",
   usage: "help [command]",
   handler: (args) => {
-    if (args[0] && commands[args[0]]) {
-      const cmd = commands[args[0]];
+    if (args[0]) {
+      const key = args[0].toLowerCase();
+      const command = commands[key];
+      if (!command) {
+        return [
+          line("error", `No help available for '${args[0]}'.`),
+          line("info", "Run 'help' to see every command."),
+        ];
+      }
       return [
-        { id: crypto.randomUUID(), type: "system", content: `Command: ${args[0]}` },
-        { id: crypto.randomUUID(), type: "output", content: `  ${cmd.description}` },
-        { id: crypto.randomUUID(), type: "info", content: `  Usage: ${cmd.usage}` },
+        line("system", `Command: ${key}`),
+        line("output", `  ${command.description}`),
+        line("info", `  Usage: ${command.usage}`),
+        ...(command.aliases?.length
+          ? [line("info", `  Aliases: ${command.aliases.join(", ")}`)]
+          : []),
       ];
     }
+
     return [
-      { id: crypto.randomUUID(), type: "system", content: "Available commands:" },
-      { id: crypto.randomUUID(), type: "output", content: "" },
-      { id: crypto.randomUUID(), type: "output", content: "  help [cmd]      Show this help or command details" },
-      { id: crypto.randomUUID(), type: "output", content: "  whoami          Display info about me" },
-      { id: crypto.randomUUID(), type: "output", content: "  about           About me" },
-      { id: crypto.randomUUID(), type: "output", content: "  skills          List technical skills" },
-      { id: crypto.randomUUID(), type: "output", content: "  projects        Show my projects" },
-      { id: crypto.randomUUID(), type: "output", content: "  experience      Work experience" },
-      { id: crypto.randomUUID(), type: "output", content: "  education       Educational background" },
-      { id: crypto.randomUUID(), type: "output", content: "  contact         Contact information" },
-      { id: crypto.randomUUID(), type: "output", content: "  certifications  Professional certifications" },
-      { id: crypto.randomUUID(), type: "output", content: "  github          Fetch GitHub profile" },
-      { id: crypto.randomUUID(), type: "output", content: "  joke            Random developer joke" },
-      { id: crypto.randomUUID(), type: "output", content: "  neofetch        System information" },
-      { id: crypto.randomUUID(), type: "output", content: "  clear           Clear the terminal" },
-      { id: crypto.randomUUID(), type: "output", content: "  banner          Show welcome banner" },
-      { id: crypto.randomUUID(), type: "output", content: "" },
-      { id: crypto.randomUUID(), type: "info", content: "  Try 'sudo' for a surprise..." },
-      { id: crypto.randomUUID(), type: "output", content: "" },
+      line("system", "Available commands:"),
+      line("output", ""),
+      ...HELP_GROUPS.flatMap((group) => [
+        line("info", `# ${group.title}`),
+        ...group.commands
+          .filter((name) => commands[name])
+          .map((name) =>
+            line(
+              "output",
+              `  ${commands[name].usage.padEnd(36)} ${commands[name].description}`
+            )
+          ),
+        line("output", ""),
+      ]),
+      line("info", "  Tip: 'help <command>' for details. Try 'now' or 'hire'."),
+      line("output", ""),
     ];
   },
 });
@@ -68,205 +250,142 @@ registerCommand("whoami", {
   description: "Display information about the site owner",
   usage: "whoami",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== VISITOR INFO ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "success", content: "  Aryan Bhalsing" },
-    { id: crypto.randomUUID(), type: "output", content: "  Full-Stack Developer & AI Enthusiast" },
-    { id: crypto.randomUUID(), type: "output", content: "  CS Student at MIT Academy of Engineering, Pune" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "info", content: "  Building secure systems through code & ethical hacking." },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== VISITOR INFO ==="),
+    line("output", ""),
+    line("success", "  Aryan Bhalsing"),
+    line("output", "  Full-Stack Developer & AI Enthusiast"),
+    line("output", "  CS Student at MIT Academy of Engineering, Pune"),
+    line("output", ""),
+    line("info", "  Building secure systems through code & ethical hacking."),
+    line("output", `  Personal OS v${personalOS.version} · since 2019`),
+    line("output", ""),
   ],
 });
 
 // === ABOUT ===
 registerCommand("about", {
-  description: "About me - biography and interests",
+  description: "About me — biography and interests",
   usage: "about",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== ABOUT ME ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "output", content: "I'm a passionate CS student who loves building" },
-    { id: crypto.randomUUID(), type: "output", content: "things that live at the intersection of security," },
-    { id: crypto.randomUUID(), type: "output", content: "AI, and full-stack development." },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "output", content: "  > 30+ repositories on GitHub" },
-    { id: crypto.randomUUID(), type: "output", content: "  > Developer Program Member" },
-    { id: crypto.randomUUID(), type: "output", content: "  > Target: 365 Projects in 365 Days" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "info", content: "  Try 'skills' or 'projects' to learn more." },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== ABOUT ME ==="),
+    line("output", ""),
+    line("output", "I'm a passionate CS student who loves building"),
+    line("output", "things that live at the intersection of security,"),
+    line("output", "AI, and full-stack development."),
+    line("output", ""),
+    line("output", "  > 30+ repositories on GitHub"),
+    line("output", "  > Developer Program Member"),
+    line("output", "  > Target: 365 Projects in 365 Days"),
+    line("output", ""),
+    line("info", "  Try 'skills' or 'projects' to explore."),
+    line("output", ""),
+  ],
+});
+
+// === NOW ===
+registerCommand("now", {
+  description: "What I'm currently building and learning",
+  usage: "now",
+  handler: () => [
+    line("system", `=== NOW · updated ${personalOS.lastUpdated} ===`),
+    line("output", ""),
+    line("info", "  BUILDING"),
+    ...personalOS.now.building.flatMap((item) => [
+      line("success", `    ▸ ${item.name}`),
+      line("output", `      ${item.detail}`),
+    ]),
+    line("output", ""),
+    line("info", "  LEARNING"),
+    ...personalOS.now.learning.flatMap((item) => [
+      line("success", `    ▸ ${item.name}`),
+      line("output", `      ${item.detail}`),
+    ]),
+    line("output", ""),
+    line("info", "  CURRENT STACK"),
+    line("output", `    ${personalOS.now.stack.join(" · ")}`),
+    line("output", ""),
+    line("info", "  Run 'hire' to see availability, or 'projects' for recent work."),
+    line("output", ""),
   ],
 });
 
 // === SKILLS ===
 registerCommand("skills", {
-  description: "List technical skills and proficiency",
-  usage: "skills [category]",
+  description: "Interactive skill tree with proficiency bars",
+  usage: "skills [languages|frameworks|security|tools|all]",
   handler: (args) => {
-    const allSkills = {
-      languages: {
-        label: "Languages",
-        items: [
-          { name: "Python", level: "██████████░ 90%" },
-          { name: "JavaScript", level: "███████░░░░ 75%" },
-          { name: "C/C++", level: "██████░░░░░ 60%" },
-          { name: "Java", level: "██████░░░░░ 55%" },
-          { name: "HTML/CSS", level: "███████░░░░ 70%" },
-          { name: "Shell Scripting", level: "█████░░░░░░ 50%" },
-        ],
-      },
-      frameworks: {
-        label: "Frameworks & Libraries",
-        items: [
-          { name: "React/Next.js", level: "███████░░░░ 65%" },
-          { name: "Flask", level: "███████░░░░ 65%" },
-          { name: "Node.js/Express", level: "██████░░░░░ 60%" },
-          { name: "TensorFlow/Keras", level: "███████░░░░ 65%" },
-          { name: "OpenCV/MediaPipe", level: "███████░░░░ 70%" },
-          { name: "Spring Boot", level: "████░░░░░░░ 40%" },
-        ],
-      },
-      security: {
-        label: "Security & OSINT",
-        items: [
-          { name: "Cybersecurity", level: "███████░░░░ 75%" },
-          { name: "OSINT", level: "██████░░░░░ 60%" },
-          { name: "Port Scanning", level: "██████░░░░░ 60%" },
-          { name: "Network Tools", level: "██████░░░░░ 55%" },
-          { name: "Ethical Hacking", level: "██████░░░░░ 65%" },
-        ],
-      },
-      tools: {
-        label: "Tools & Platforms",
-        items: [
-          { name: "Git/GitHub", level: "████████░░░ 80%" },
-          { name: "Docker", level: "█████░░░░░░ 45%" },
-          { name: "AWS/Cloud", level: "█████░░░░░░ 45%" },
-          { name: "Linux/Bash", level: "███████░░░░ 70%" },
-          { name: "MongoDB", level: "██████░░░░░ 55%" },
-          { name: "Firebase", level: "█████░░░░░░ 50%" },
-        ],
-      },
-    };
-
-    const category = args[0]?.toLowerCase();
-    if (category && allSkills[category as keyof typeof allSkills]) {
-      const cat = allSkills[category as keyof typeof allSkills];
+    if (!args[0]) {
       return [
-        { id: crypto.randomUUID(), type: "system", content: `=== ${cat.label.toUpperCase()} ===` },
-        { id: crypto.randomUUID(), type: "output", content: "" },
-        ...cat.items.map((item) => ({
-          id: crypto.randomUUID(),
-          type: "output" as const,
-          content: `  ${item.name.padEnd(20)} ${item.level}`,
-        })),
-        { id: crypto.randomUUID(), type: "output", content: "" },
+        line("system", "=== SKILL TREE ==="),
+        line("output", ""),
+        line("widget", "", { kind: "skills", initialCategory: "all" }),
+      ];
+    }
+
+    const category = resolveSkillCategory(args[0]);
+    if (!category) {
+      return [
+        line("error", `Unknown skill category: ${args[0]}`),
+        line("info", "Try: skills [languages|frameworks|security|tools|all]"),
       ];
     }
 
     return [
-      { id: crypto.randomUUID(), type: "system", content: "=== TECHNICAL SKILLS ===" },
-      { id: crypto.randomUUID(), type: "output", content: "" },
-      { id: crypto.randomUUID(), type: "info", content: "Usage: skills [languages|frameworks|security|tools]" },
-      { id: crypto.randomUUID(), type: "output", content: "" },
-      ...Object.entries(allSkills).flatMap(([key, cat]) => [
-        { id: crypto.randomUUID(), type: "output" as const, content: `  ${cat.label.toUpperCase()}` },
-        ...cat.items.map((item) => ({
-          id: crypto.randomUUID(),
-          type: "output" as const,
-          content: `    ${item.name.padEnd(18)} ${item.level}`,
-        })),
-        { id: crypto.randomUUID(), type: "output" as const, content: "" },
-      ]),
+      line("system", `=== SKILLS · ${category.toUpperCase()} ===`),
+      line("output", ""),
+      line("widget", "", { kind: "skills", initialCategory: category }),
     ];
   },
 });
 
 // === PROJECTS ===
 registerCommand("projects", {
-  description: "Show featured projects",
-  usage: "projects [name]",
+  description: "Interactive project list with category filters",
+  usage: "projects [all|ai|security|fullstack|cloud|<project>]",
   handler: (args) => {
-    const projects = [
-      {
-        name: "hand-gesture-virtual-mouse",
-        desc: "Real-time hand gesture virtual mouse controlling laptop cursor via webcam",
-        tech: "Python, MediaPipe, OpenCV, PyAutoGUI",
-        stars: "16",
-        url: "https://github.com/iamaryanbhalsing/Hand-Gesture-Virtual-Mouse",
-      },
-      {
-        name: "blockchain-based-voting",
-        desc: "UniVote - Decentralized voting platform on Ethereum Sepolia",
-        tech: "Node.js, MongoDB, Web3.js, Solidity",
-        stars: "5",
-        url: "https://github.com/iamaryanbhalsing/blockchain-based-voting",
-      },
-      {
-        name: "faq-chatbot",
-        desc: "FAQ Chatbot with Flask, NLTK, and Cosine Similarity",
-        tech: "Python, Flask, NLTK, Deployed on Render",
-        stars: "6",
-        url: "https://github.com/iamaryanbhalsing/faq-chatbot",
-      },
-      {
-        name: "face-attendance-system",
-        desc: "Privacy-first Face Recognition Attendance System",
-        tech: "Python, OpenCV",
-        stars: "6",
-        url: "https://github.com/iamaryanbhalsing/face-attendance-system",
-      },
-      {
-        name: "overloadx",
-        desc: "DDoS attack script / network stresser tool (educational)",
-        tech: "Python",
-        stars: "6",
-        url: "https://github.com/iamaryanbhalsing/OverLoadX",
-      },
-      {
-        name: "downdetector",
-        desc: "Real-time website uptime monitor with beautiful UI",
-        tech: "HTML, Python",
-        stars: "6",
-        url: "https://github.com/iamaryanbhalsing/Downdetector",
-      },
-      {
-        name: "github-info-api",
-        desc: "GitHub Profile Scraper API (Cloudflare Worker, zero deps)",
-        tech: "JavaScript, Cloudflare Workers",
-        stars: "1",
-        url: "https://github.com/iamaryanbhalsing/Github-Info-Api",
-      },
-    ];
+    if (!args[0]) {
+      return [
+        line("system", "=== PROJECTS ==="),
+        line("output", ""),
+        line("widget", "", { kind: "projects", initialFilter: "all" }),
+      ];
+    }
 
-    if (args[0]) {
-      const project = projects.find((p) => p.name === args[0]);
-      if (project) {
-        return [
-          { id: crypto.randomUUID(), type: "system", content: `=== ${project.name} ===` },
-          { id: crypto.randomUUID(), type: "output", content: "" },
-          { id: crypto.randomUUID(), type: "output", content: `  ${project.desc}` },
-          { id: crypto.randomUUID(), type: "output", content: "" },
-          { id: crypto.randomUUID(), type: "info", content: `  Tech:   ${project.tech}` },
-          { id: crypto.randomUUID(), type: "info", content: `  Stars:  ${project.stars}` },
-          { id: crypto.randomUUID(), type: "info", content: `  URL:    ${project.url}` },
-        ];
-      }
-      return [{ id: crypto.randomUUID(), type: "error", content: `Project not found: ${args[0]}. Try 'projects' to list all.` }];
+    const query = args.join(" ");
+    const filter = resolveProjectFilter(query);
+    if (filter) {
+      return [
+        line("system", `=== PROJECTS · ${filter.toUpperCase()} ===`),
+        line("output", ""),
+        line("widget", "", { kind: "projects", initialFilter: filter }),
+      ];
+    }
+
+    const project = findProject(query);
+    if (project) {
+      return [
+        line("system", `=== ${project.title.toUpperCase()} ===`),
+        line("output", ""),
+        line("output", `  ${project.longDescription}`),
+        line("output", ""),
+        line("info", `  Tech:      ${project.tags.map((tag) => tag.label).join(", ")}`),
+        line("info", `  Category:  ${project.category}`),
+        line("info", `  Highlight: ${project.highlight}`),
+        ...(project.links.github
+          ? [line("info", `  Code:      ${project.links.github}`)]
+          : []),
+        ...(project.links.live
+          ? [line("info", `  Live:      ${project.links.live}`)]
+          : []),
+        line("output", ""),
+        line("info", "  Run 'projects' to open the interactive list."),
+        line("output", ""),
+      ];
     }
 
     return [
-      { id: crypto.randomUUID(), type: "system", content: "=== FEATURED PROJECTS ===" },
-      { id: crypto.randomUUID(), type: "output", content: "" },
-      ...projects.map((p) => ({
-        id: crypto.randomUUID(),
-        type: "output" as const,
-        content: `  > ${p.name.padEnd(30)} ${p.stars}★`,
-      })),
-      { id: crypto.randomUUID(), type: "output", content: "" },
-      { id: crypto.randomUUID(), type: "info", content: "  Usage: projects [name] for details" },
-      { id: crypto.randomUUID(), type: "output", content: "" },
+      line("error", `Unknown project or filter: ${query}`),
+      line("info", "Try: projects [all|ai|security|fullstack|cloud] or a project id."),
     ];
   },
 });
@@ -276,17 +395,17 @@ registerCommand("experience", {
   description: "Show work experience",
   usage: "experience",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== EXPERIENCE ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "info", content: "  Looking for internship opportunities" },
-    { id: crypto.randomUUID(), type: "output", content: "  Actively seeking roles in:" },
-    { id: crypto.randomUUID(), type: "output", content: "    - Full-Stack Development" },
-    { id: crypto.randomUUID(), type: "output", content: "    - Cybersecurity / Ethical Hacking" },
-    { id: crypto.randomUUID(), type: "output", content: "    - AI/ML Engineering" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "info", content: "  30+ personal projects demonstrate hands-on experience" },
-    { id: crypto.randomUUID(), type: "output", content: "  across Python, JavaScript, AI/ML, and security tools." },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== EXPERIENCE ==="),
+    line("output", ""),
+    line("info", "  Looking for internship opportunities"),
+    line("output", "  Actively seeking roles in:"),
+    line("output", "    - Full-Stack Development"),
+    line("output", "    - Cybersecurity / Ethical Hacking"),
+    line("output", "    - AI/ML Engineering"),
+    line("output", ""),
+    line("info", "  30+ personal projects demonstrate hands-on experience"),
+    line("output", "  across Python, JavaScript, AI/ML, and security tools."),
+    line("output", ""),
   ],
 });
 
@@ -295,17 +414,17 @@ registerCommand("education", {
   description: "Show educational background",
   usage: "education",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== EDUCATION ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "success", content: "  B.Tech Computer/IT Engineering" },
-    { id: crypto.randomUUID(), type: "output", content: "  MIT Academy of Engineering, Alandi, Pune" },
-    { id: crypto.randomUUID(), type: "output", content: "  2022 - Present" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "output", content: "  Focus Areas:" },
-    { id: crypto.randomUUID(), type: "output", content: "    - AI & Machine Learning" },
-    { id: crypto.randomUUID(), type: "output", content: "    - Cybersecurity" },
-    { id: crypto.randomUUID(), type: "output", content: "    - Cloud Computing" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== EDUCATION ==="),
+    line("output", ""),
+    line("success", "  B.Tech Computer/IT Engineering"),
+    line("output", "  MIT Academy of Engineering, Alandi, Pune"),
+    line("output", "  2022 - Present"),
+    line("output", ""),
+    line("output", "  Focus Areas:"),
+    line("output", "    - AI & Machine Learning"),
+    line("output", "    - Cybersecurity"),
+    line("output", "    - Cloud Computing"),
+    line("output", ""),
   ],
 });
 
@@ -314,16 +433,30 @@ registerCommand("contact", {
   description: "Show contact information",
   usage: "contact",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== CONTACT ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "output", content: "  Email:    aryanbhalsing7090@gmail.com" },
-    { id: crypto.randomUUID(), type: "output", content: "  GitHub:   github.com/iamaryanbhalsing" },
-    { id: crypto.randomUUID(), type: "output", content: "  LinkedIn: linkedin.com/in/iamaryanbhalsing" },
-    { id: crypto.randomUUID(), type: "output", content: "  LeetCode: leetcode.com/iamaryanbhalsing" },
-    { id: crypto.randomUUID(), type: "output", content: "  Website:  iamaryanbhalsing.netlify.app" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "success", content: "  Feel free to reach out! Open to internships." },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== CONTACT ==="),
+    line("output", ""),
+    line("output", `  Email:    ${personalOS.email}`),
+    line("output", "  GitHub:   github.com/iamaryanbhalsing"),
+    line("output", "  LinkedIn: linkedin.com/in/iamaryanbhalsing"),
+    line("output", "  LeetCode: leetcode.com/iamaryanbhalsing"),
+    line("output", ""),
+    line("success", "  Feel free to reach out! Open to internships."),
+    line("info", "  Run 'hire' to check availability and send a message."),
+    line("output", ""),
+  ],
+});
+
+// === HIRE ===
+registerCommand("hire", {
+  description: "Check availability and open the contact form",
+  usage: "hire",
+  handler: () => [
+    line("system", "=== HIRE ME ==="),
+    line("output", ""),
+    line("success", `  ● ${personalOS.availability.label}`),
+    line("output", `  ${personalOS.availability.responseTime}`),
+    line("output", ""),
+    line("widget", "", { kind: "hire" }),
   ],
 });
 
@@ -332,11 +465,120 @@ registerCommand("certifications", {
   description: "Show professional certifications",
   usage: "certifications",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== CERTIFICATIONS ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "info", content: "  Coming soon! Check back later." },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== CERTIFICATIONS ==="),
+    line("output", ""),
+    ...certifications.map((certification) =>
+      line(
+        "output",
+        `  ✓ ${certification.name} — ${certification.issuer} (${certification.date})`
+      )
+    ),
+    line("output", ""),
   ],
+});
+
+// === THEME ===
+registerCommand("theme", {
+  description: "Switch the portfolio color theme",
+  usage: "theme [midnight|ocean|forest|sunset|purple]",
+  handler: (args, context) => {
+    if (!args[0]) {
+      return [
+        line("system", "=== THEMES ==="),
+        line("output", ""),
+        ...themeList(context.theme),
+        line("output", ""),
+        line("info", "Usage: theme <name>   e.g. theme ocean"),
+        line("output", ""),
+      ];
+    }
+
+    const theme = resolveTheme(args[0]);
+    if (!theme) {
+      return [
+        line("error", `Unknown theme: ${args[0]}`),
+        line("info", "Try: theme [midnight|ocean|forest|sunset|purple]"),
+      ];
+    }
+
+    const meta = THEMES.find((item) => item.key === theme);
+    return {
+      lines: [
+        line("success", `Theme switched to ${meta?.label ?? theme} ${meta?.icon ?? ""}`),
+      ],
+      effect: { kind: "theme", value: theme },
+    };
+  },
+});
+
+// === ACCENT ===
+registerCommand("accent", {
+  description: "Switch the accent color",
+  usage: "accent [sky|emerald|amber|rose|violet]",
+  handler: (args, context) => {
+    if (!args[0]) {
+      return [
+        line("system", "=== ACCENTS ==="),
+        line("output", ""),
+        ...ACCENTS.map((accent) =>
+          line(
+            accent.key === context.accent ? "success" : "output",
+            `  ${accent.key === context.accent ? "●" : "○"} ${accent.key.padEnd(10)} ${accent.label}`
+          )
+        ),
+        line("output", ""),
+        line("info", "Usage: accent <name>   e.g. accent emerald"),
+        line("output", ""),
+      ];
+    }
+
+    const accent = resolveAccent(args[0]);
+    if (!accent) {
+      return [
+        line("error", `Unknown accent: ${args[0]}`),
+        line("info", "Try: accent [sky|emerald|amber|rose|violet]"),
+      ];
+    }
+
+    const meta = ACCENTS.find((item) => item.key === accent);
+    return {
+      lines: [line("success", `Accent switched to ${meta?.label ?? accent}`)],
+      effect: { kind: "accent", value: accent },
+    };
+  },
+});
+
+// === OPEN ===
+registerCommand("open", {
+  description: "Jump to a section of the portfolio",
+  usage: "open [section]",
+  aliases: ["goto", "go"],
+  handler: (args) => {
+    if (!args[0]) {
+      return [
+        line("system", "=== OPEN ==="),
+        line("output", ""),
+        line("info", "  Sections:"),
+        line("output", `    ${SECTIONS.join(" · ")}`),
+        line("output", ""),
+        line("info", "Usage: open <section>   e.g. open projects"),
+        line("output", ""),
+      ];
+    }
+
+    const target = args[0].toLowerCase().replace(/^#/, "");
+    if (!SECTIONS.includes(target)) {
+      return [
+        line("error", `Unknown section: ${target}`),
+        line("info", `Try: ${SECTIONS.join(", ")}`),
+      ];
+    }
+
+    return {
+      lines: [line("success", `Opening #${target}...`)],
+      effect: { kind: "navigate", target },
+    };
+  },
 });
 
 // === NEOFETCH ===
@@ -344,15 +586,15 @@ registerCommand("neofetch", {
   description: "Display system information",
   usage: "neofetch",
   handler: () => [
-    { id: crypto.randomUUID(), type: "ascii", content: `
-    .---.        OS:      Portfolio OS v2.0
-   /     \\       Host:    ${typeof window !== "undefined" ? window.location.hostname : "portfolio.dev"}
-   \\.@-@./       Kernel:  React 19 + Next.js 16
-   /\`\\_/\`\\       Shell:   /bin/portfolio
-  //  _  \\\\      Editor:  VS Code + AI
-  | \\( ) /|      CPU:     Creative Developer @ 3.8GHz
- /  /\`   \\'\\    Memory:  ∞ MB / ∞ MB
- \\__/\\___/       Uptime:  Since 2019` },
+    line("ascii", `
+    .---.        OS:       AryanOS ${personalOS.version}
+   /     \\       Host:     ${typeof window !== "undefined" ? window.location.hostname : "portfolio.dev"}
+   \\.@-@./       Kernel:   React 19 + Next.js 16
+   /\`\\_/\`\\       Shell:    /bin/personal-os
+  //  _  \\\\      Editor:   VS Code + AI
+  | \\( ) /|      CPU:      Creative Developer @ 3.8GHz
+ /  /\`   \\'\\    Memory:   ∞ MB / ∞ MB
+ \\__/\\___/       Uptime:   Since 2019`),
   ],
 });
 
@@ -361,7 +603,7 @@ registerCommand("banner", {
   description: "Show welcome banner",
   usage: "banner",
   handler: () => [
-    { id: crypto.randomUUID(), type: "ascii", content: `
+    line("ascii", `
   ╔═══════════════════════════════════════════════╗
   ║                                               ║
   ║   ██████╗  █████╗ ██████╗ ██████╗             ║
@@ -371,10 +613,24 @@ registerCommand("banner", {
   ║   ██████╔╝██║  ██║██║     ██║                  ║
   ║   ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝                  ║
   ║                                               ║
-  ║   Welcome to Aryan Bhalsing's Portfolio       ║
-  ║   Type 'help' to get started                  ║
+  ║   AryanOS ${personalOS.version} — Personal Portfolio      ║
+  ║   Type 'help' to explore · 'now' to see focus  ║
   ║                                               ║
-  ╚═══════════════════════════════════════════════╝` },
+  ╚═══════════════════════════════════════════════╝`),
+  ],
+});
+
+// === HACK / MATRIX ===
+registerCommand("hack", {
+  description: "Run a completely legal matrix animation",
+  usage: "hack | matrix",
+  aliases: ["matrix"],
+  handler: () => [
+    line("system", "=== RUNNING hack.exe ==="),
+    line("output", ""),
+    line("widget", "", { kind: "hack" }),
+    line("info", "  no systems were harmed. type 'clear' to clean up."),
+    line("output", ""),
   ],
 });
 
@@ -385,16 +641,19 @@ registerCommand("sudo", {
   handler: (args) => {
     if (args.join(" ") === "rm" || args.join(" ").includes("rm -rf")) {
       return [
-        { id: crypto.randomUUID(), type: "error", content: "Nice try! But this portfolio has root protection. ;)" },
-        { id: crypto.randomUUID(), type: "ascii", content: `
+        line("error", "Nice try! But this portfolio has root protection. ;)"),
+        line("ascii", `
   ╔══════════════════════════════════╗
   ║    ACCESS DENIED                 ║
   ║    Nice one though!              ║
-  ╚══════════════════════════════════╝` },
+  ╚══════════════════════════════════╝`),
       ];
     }
     return [
-      { id: crypto.randomUUID(), type: "error", content: "visitor is not in the sudoers file. This incident will be reported." },
+      line(
+        "error",
+        "visitor is not in the sudoers file. This incident will be reported."
+      ),
     ];
   },
 });
@@ -404,14 +663,14 @@ registerCommand("github", {
   description: "Fetch GitHub profile info",
   usage: "github",
   handler: () => [
-    { id: crypto.randomUUID(), type: "system", content: "=== GITHUB PROFILE ===" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
-    { id: crypto.randomUUID(), type: "success", content: "  iamaryanbhalsing" },
-    { id: crypto.randomUUID(), type: "output", content: "  Full-Stack Developer & AI Enthusiast" },
-    { id: crypto.randomUUID(), type: "output", content: "  Repos: 30+ | Followers: growing" },
-    { id: crypto.randomUUID(), type: "output", content: "  Developer Program Member" },
-    { id: crypto.randomUUID(), type: "info", content: "  URL: https://github.com/iamaryanbhalsing" },
-    { id: crypto.randomUUID(), type: "output", content: "" },
+    line("system", "=== GITHUB PROFILE ==="),
+    line("output", ""),
+    line("success", "  iamaryanbhalsing"),
+    line("output", "  Full-Stack Developer & AI Enthusiast"),
+    line("output", "  Repos: 30+ | Followers: growing"),
+    line("output", "  Developer Program Member"),
+    line("info", `  URL: ${personalOS.github}`),
+    line("output", ""),
   ],
 });
 
@@ -431,10 +690,15 @@ registerCommand("joke", {
       "Why do programmers hate nature? It has too many bugs.",
     ];
     const joke = jokes[Math.floor(Math.random() * jokes.length)];
-    return [
-      { id: crypto.randomUUID(), type: "info", content: joke },
-    ];
+    return [line("info", joke)];
   },
+});
+
+// === ECHO ===
+registerCommand("echo", {
+  description: "Print text back to the terminal",
+  usage: "echo <text>",
+  handler: (args) => [line("output", args.join(" "))],
 });
 
 // === CLEAR (special — handled externally) ===
@@ -447,8 +711,21 @@ registerCommand("clear", {
 function parseInput(input: string): string[] {
   const tokens: string[] = [];
   let current = "";
+  let quote: '"' | "'" | null = null;
+
   for (const char of input) {
-    if (char === " ") {
+    if (quote) {
+      if (char === quote) {
+        quote = null;
+      } else {
+        current += char;
+      }
+      continue;
+    }
+
+    if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === " ") {
       if (current) {
         tokens.push(current);
         current = "";
@@ -457,35 +734,72 @@ function parseInput(input: string): string[] {
       current += char;
     }
   }
+
   if (current) tokens.push(current);
   return tokens;
 }
 
-export function useTerminal() {
+export interface UseTerminalOptions {
+  theme?: Theme;
+  accent?: Accent;
+  setTheme?: (theme: Theme) => void;
+  setAccent?: (accent: Accent) => void;
+  onNavigate?: (target: string) => void;
+  onClose?: () => void;
+}
+
+export function useTerminal({
+  theme = "dark",
+  accent = "sky",
+  setTheme,
+  setAccent,
+  onNavigate,
+  onClose,
+}: UseTerminalOptions = {}) {
   const [lines, setLines] = useState<TerminalLine[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const addLines = useCallback((newLines: TerminalLine[]) => {
-    setLines((prev) => [...prev, ...newLines]);
+    setLines((prev) => {
+      if (!newLines.length) return prev;
+      const existing = new Set(prev.map((item) => item.id));
+      const fresh = newLines.filter((item) => !existing.has(item.id));
+      return fresh.length ? [...prev, ...fresh] : prev;
+    });
   }, []);
 
   const clearLines = useCallback(() => {
     setLines([]);
   }, []);
 
+  const applyEffect = useCallback(
+    (effect: TerminalEffect) => {
+      switch (effect.kind) {
+        case "theme":
+          setTheme?.(effect.value as Theme);
+          break;
+        case "accent":
+          setAccent?.(effect.value as Accent);
+          break;
+        case "navigate":
+          onNavigate?.(effect.target);
+          break;
+        case "close":
+          onClose?.();
+          break;
+      }
+    },
+    [onClose, onNavigate, setAccent, setTheme]
+  );
+
   const processCommand = useCallback(
     (rawInput: string) => {
       const trimmed = rawInput.trim();
       if (!trimmed) return;
 
-      const inputLine: TerminalLine = {
-        id: crypto.randomUUID(),
-        type: "input",
-        content: trimmed,
-      };
-
+      const inputLine = line("input", trimmed);
       setLines((prev) => [...prev, inputLine]);
       setHistory((prev) => [...prev, trimmed]);
       setHistoryIndex(-1);
@@ -499,23 +813,30 @@ export function useTerminal() {
         return;
       }
 
-      if (command && commands[command]) {
-        const output = commands[command].handler(args);
-        if (output) {
-          setLines((prev) => [...prev, ...output]);
+      if (!command || !commands[command]) {
+        if (command) {
+          setLines((prev) => [
+            ...prev,
+            line(
+              "error",
+              `personal-os: command not found: ${command}. Type 'help' for available commands.`
+            ),
+          ]);
         }
-      } else if (command) {
-        setLines((prev) => [
-          ...prev,
-          {
-            id: crypto.randomUUID(),
-            type: "error",
-            content: `portfolio: command not found: ${command}. Type 'help' for available commands.`,
-          },
-        ]);
+        return;
+      }
+
+      const result = commands[command].handler(args, { theme, accent });
+      const output = Array.isArray(result) ? result : result.lines ?? [];
+
+      if (output.length) {
+        setLines((prev) => [...prev, ...output]);
+      }
+      if (!Array.isArray(result) && result.effect) {
+        applyEffect(result.effect);
       }
     },
-    [clearLines]
+    [applyEffect, clearLines, theme, accent]
   );
 
   const navigateHistory = useCallback(
@@ -530,12 +851,14 @@ export function useTerminal() {
     [history.length]
   );
 
-  const currentHistoryCommand = historyIndex >= 0 ? history[history.length - 1 - historyIndex] : "";
+  const currentHistoryCommand =
+    historyIndex >= 0 ? history[history.length - 1 - historyIndex] : "";
 
   return {
     lines,
     processCommand,
     clearLines,
+    addLines,
     navigateHistory,
     currentHistoryCommand,
     inputRef,
