@@ -15,6 +15,7 @@ import { ContributionHeatmap } from "@/components/github/ContributionHeatmap";
 import { About } from "@/components/about/About";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { AnimatedMesh } from "@/components/background/AnimatedMesh";
+import { SakuraRain } from "@/components/background/SakuraRain";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { BackToTop } from "@/components/ui/BackToTop";
 import { Terminal } from "@/components/terminal/Terminal";
@@ -44,6 +45,7 @@ export default function Home() {
   return (
     <>
       <AnimatedMesh />
+      <SakuraRain />
       <ScrollProgress />
       <Navbar />
       <main className="flex-1 relative z-10">

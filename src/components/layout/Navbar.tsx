@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeProvider";
 import { AccentPicker } from "@/components/ui/AccentPicker";
+import { SakuraToggle } from "@/components/ui/SakuraToggle";
 import { CursorPicker } from "@/components/cursor/CursorPicker";
 
 const navLinks = [
@@ -87,6 +88,7 @@ export function Navbar() {
           </ul>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <SakuraToggle />
             <CursorPicker />
             <AccentPicker />
             <ThemeToggle />

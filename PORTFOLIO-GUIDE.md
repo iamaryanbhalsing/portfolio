@@ -42,7 +42,7 @@ portfolio/
 │   ├── components/
 │   │   ├── about/             # About section
 │   │   ├── assistant/         # "Ask Me Anything" AI chat
-│   │   ├── background/        # AnimatedMesh SVG background
+│   │   ├── background/        # AnimatedMesh + SakuraRain canvas
 │   │   ├── blog/              # Blog components
 │   │   ├── certifications/    # Certifications grid
 │   │   ├── contact/           # Contact links grid
@@ -56,7 +56,7 @@ portfolio/
 │   │   ├── terminal/          # Personal OS terminal + widgets/
 │   │   ├── testimonials/      # Testimonial carousel
 │   │   ├── timeline/          # Experience/Education timeline
-│   │   └── ui/                # Shared UI components (15 files)
+│   │   └── ui/                # Shared UI components
 │   ├── config/                # Data config files
 │   │   ├── certifications.ts
 │   │   ├── projects.ts
@@ -76,6 +76,7 @@ portfolio/
 │   │   ├── askAma.ts          # In-browser retrieval + answers for the chat
 │   │   ├── githubActivity.ts  # Latest-commit fetch + relative time
 │   │   ├── musicState.ts      # Shared music player state store
+│   │   ├── sakuraState.ts     # Sakura rain on/off preference store
 │   │   ├── terminalTypes.ts   # Shared Personal OS line/widget types
 │   │   └── utils.ts           # cn() helper
 │   └── styles/
@@ -279,6 +280,29 @@ A collapsible, always-visible rail on the right edge of the home page that makes
 - **Open to work** — status, response time, preferred role chips, and a button that scrolls to `#contact`.
 
 Edit `personalOS.githubActivity` and `personalOS.now` to keep the panel current. The panel is collapsed by default; Escape or the X button collapses it.
+
+---
+
+## Sakura Rain Ambience
+
+An optional full-screen canvas layer of swirling cherry blossom petals and fine rain (sakura fubuki).
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `components/background/SakuraRain.tsx` | Canvas renderer: tumbling petals, soft bokeh depth, and rain streaks |
+| `components/ui/SakuraToggle.tsx` | Navbar on/off button (pink when active) |
+| `lib/sakuraState.ts` | External store + `localStorage` persistence for the preference |
+
+### Behavior
+
+- **Off by default**; the navbar flower button toggles it and saves the choice to `localStorage` (`portfolio:sakura-rain`).
+- **Petals** use pre-rendered sprites with depth, two layers of wind, sway, swirl, rotation, subtle lift, and a tumbling scale so they flutter and wander instead of falling straight.
+- **Bokeh** — a few out-of-focus pink lights drift behind the petals to add depth without clutter.
+- **Rain** is a layer of faint diagonal streaks that shifts subtly with the wind.
+- **Reduced motion** renders a single static scene instead of animating; the toggle still works.
+- Rendering pauses while the tab is hidden, particle counts scale with viewport area, and the canvas is capped at 2× DPR.
 
 ---
 
