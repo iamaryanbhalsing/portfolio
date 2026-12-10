@@ -41,6 +41,7 @@ portfolio/
 │   │       └── [slug]/page.tsx # Dynamic MDX blog post
 │   ├── components/
 │   │   ├── about/             # About section
+│   │   ├── assistant/         # "Ask Me Anything" AI chat
 │   │   ├── background/        # AnimatedMesh SVG background
 │   │   ├── blog/              # Blog components
 │   │   ├── certifications/    # Certifications grid
@@ -72,6 +73,7 @@ portfolio/
 │   │   └── useTerminal.ts
 │   ├── lib/
 │   │   ├── anime.ts           # All animation functions
+│   │   ├── askAma.ts          # In-browser retrieval + answers for the chat
 │   │   ├── githubActivity.ts  # Latest-commit fetch + relative time
 │   │   ├── musicState.ts      # Shared music player state store
 │   │   ├── terminalTypes.ts   # Shared Personal OS line/widget types
@@ -277,6 +279,33 @@ A collapsible, always-visible rail on the right edge of the home page that makes
 - **Open to work** — status, response time, preferred role chips, and a button that scrolls to `#contact`.
 
 Edit `personalOS.githubActivity` and `personalOS.now` to keep the panel current. The panel is collapsed by default; Escape or the X button collapses it.
+
+---
+
+## Ask Me Anything (AI Assistant)
+
+A lightweight floating chat that answers questions about Aryan's experience, projects, and stack. It uses local retrieval — no API keys, no network calls, and no visitor data leaves the browser.
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `components/assistant/AskAma.tsx` | Floating launcher + chat panel, message state, suggestions, links |
+| `lib/askAma.ts` | Knowledge base built from real config, tokenizer/scoring, `answerQuestion()` |
+
+### How It Works
+
+1. `lib/askAma.ts` builds a document per project plus hand-written docs for profile, skills, experience, education, certifications, availability, contact, and current focus.
+2. Each doc is indexed at module load: token frequency maps, title/topic token sets, and multi-word topic phrases.
+3. On submit, `answerQuestion()` tokenizes the question, expands synonyms (e.g. `job` → `hire`, `ai` → `ml`), scores every doc, and returns the best answer plus related source chips and links.
+4. `AskAma.tsx` renders the conversation with a short thinking delay, suggestion chips, and a clear-chat action. Hash links close the panel and smooth-scroll to the section; external links open in a new tab.
+
+### Behavior
+
+- Launcher sits above the bottom-right controls; Escape closes the panel.
+- Enter sends, Shift+Enter adds a new line.
+- Answers stay grounded: if nothing matches, the assistant suggests the topics it can handle instead of inventing an answer.
+- To teach it something new, add or edit a `KnowledgeDoc` in `src/lib/askAma.ts`; the index rebuilds automatically.
 
 ---
 
