@@ -459,6 +459,24 @@
   animation: fade-in-up 0.3s ease-out;
 }
 
+/* Living Now status panel equalizer */
+@keyframes living-eq {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.living-eq-bar {
+  transform-origin: bottom;
+  animation: living-eq 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-eq-bar {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+}
+
 /* Glass panel effect */
 .glass-panel {
   background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.7));

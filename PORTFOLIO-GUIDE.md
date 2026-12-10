@@ -51,6 +51,7 @@ portfolio/
 │   │   ├── layout/            # Navbar + Footer
 │   │   ├── projects/          # Project cards + filtering
 │   │   ├── skills/            # Skills grid + SkillBar + SkillRadar
+│   │   ├── status/            # Living Now status dashboard
 │   │   ├── terminal/          # Personal OS terminal + widgets/
 │   │   ├── testimonials/      # Testimonial carousel
 │   │   ├── timeline/          # Experience/Education timeline
@@ -71,6 +72,8 @@ portfolio/
 │   │   └── useTerminal.ts
 │   ├── lib/
 │   │   ├── anime.ts           # All animation functions
+│   │   ├── githubActivity.ts  # Latest-commit fetch + relative time
+│   │   ├── musicState.ts      # Shared music player state store
 │   │   ├── terminalTypes.ts   # Shared Personal OS line/widget types
 │   │   └── utils.ts           # cn() helper
 │   └── styles/
@@ -251,6 +254,29 @@ Effects available: `theme`, `accent`, `navigate`, `close`.
 To add a new widget: extend `TerminalWidget` in `src/lib/terminalTypes.ts`, render it in `TerminalOutput.tsx`, then return `line("widget", "", { kind: "your-widget" })` from a command.
 
 Update `src/config/personalOs.ts` whenever your current focus or availability changes — `now` and `hire` read from it directly.
+
+---
+
+## Living Now Status Dashboard
+
+A collapsible, always-visible rail on the right edge of the home page that makes the portfolio feel alive.
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `components/status/LivingNow.tsx` | Collapsible panel: now playing, building/learning, last commit, availability |
+| `lib/musicState.ts` | Tiny external store syncing the music player with the panel |
+| `lib/githubActivity.ts` | Fetches the latest public push + relative time, with a graceful fallback |
+
+### Behavior
+
+- **Now playing** — subscribes to `musicState`; the play button dispatches `OPEN_MUSIC_EVENT` to open the player and start playback.
+- **Building / Learning** — shows the first item of each list in `src/config/personalOs.ts`.
+- **Last commit** — latest public GitHub push via `api.github.com` (falls back to `personalOs.githubActivity.fallback` when the API is rate-limited).
+- **Open to work** — status, response time, preferred role chips, and a button that scrolls to `#contact`.
+
+Edit `personalOS.githubActivity` and `personalOS.now` to keep the panel current. The panel is collapsed by default; Escape or the X button collapses it.
 
 ---
 

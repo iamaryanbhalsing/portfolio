@@ -18,6 +18,7 @@ import { AnimatedMesh } from "@/components/background/AnimatedMesh";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { BackToTop } from "@/components/ui/BackToTop";
 import { Terminal } from "@/components/terminal/Terminal";
+import { LivingNow } from "@/components/status/LivingNow";
 
 export default function Home() {
   useEffect(() => {
@@ -153,6 +154,7 @@ export default function Home() {
       </main>
       <Footer />
       <BackToTop />
+      <LivingNow />
       <Terminal />
     </>
   );

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCursorState } from "@/components/cursor/CursorProvider";
 import { audioState } from "@/lib/audioState";
+import { musicState, OPEN_MUSIC_EVENT } from "@/lib/musicState";
 import { playlist } from "@/config/music";
 
 interface YTPlayer {
@@ -83,7 +84,19 @@ export function MusicPlayer() {
   const animFrameRef = useRef<number>(0);
   const ytPlayerRef = useRef<YTPlayer | null>(null);
   const pendingPlayRef = useRef(false);
+  const isPlayingRef = useRef(isPlaying);
+  const togglePlayRef = useRef<(() => void) | null>(null);
   const track = playlist[0];
+
+  // Keep the shared music store in sync for the Living Now status panel.
+  useEffect(() => {
+    musicState.update({
+      isPlaying,
+      title: track.title,
+      artist: track.artist,
+      bpm: track.bpm,
+    });
+  }, [isPlaying, track.title, track.artist, track.bpm]);
 
   // Initialize YouTube player (lazy: only once the player panel is opened)
   useEffect(() => {
@@ -186,6 +199,27 @@ export function MusicPlayer() {
       audioState.update({ isPlaying: true, bpm: track.bpm });
     }
   }, [isPlaying, track, volume, isMuted, playerReady]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  useEffect(() => {
+    togglePlayRef.current = togglePlay;
+  }, [togglePlay]);
+
+  // Allow other UI (Living Now panel) to open the player and start playback.
+  useEffect(() => {
+    const handleOpen = () => {
+      setIsOpen(true);
+      if (!isPlayingRef.current) {
+        void togglePlayRef.current?.();
+      }
+    };
+
+    window.addEventListener(OPEN_MUSIC_EVENT, handleOpen);
+    return () => window.removeEventListener(OPEN_MUSIC_EVENT, handleOpen);
+  }, []);
 
   const handleVolume = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {

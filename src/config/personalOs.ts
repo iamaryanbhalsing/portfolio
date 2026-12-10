@@ -47,6 +47,12 @@ export const personalOS = {
     stack: ["Next.js", "TypeScript", "Python", "React", "Linux"],
   },
 
+  githubActivity: {
+    username: "iamaryanbhalsing",
+    /** Shown when the public GitHub API is rate-limited or offline. */
+    fallback: "Shipping something new this week",
+  },
+
   email: "aryanbhalsing7090@gmail.com",
   github: "https://github.com/iamaryanbhalsing",
   linkedin: "https://linkedin.com/in/iamaryanbhalsing",
