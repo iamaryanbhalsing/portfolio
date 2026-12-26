@@ -14,20 +14,8 @@ export function animateHeroIntro(containerId: string) {
     ease: "outExpo",
   });
 
-  // Letter-by-letter name reveal
-  const titleEl = document.querySelector(`${containerId} .hero-title`);
-  if (titleEl) {
-    const text = titleEl.textContent || "";
-    titleEl.innerHTML = text
-      .split("")
-      .map(
-        (char) =>
-          char === " "
-            ? " "
-            : `<span class="hero-letter" style="display:inline-block">${char}</span>`
-      )
-      .join("");
-
+  // Letter-by-letter name reveal (spans are rendered by React, not injected here)
+  if (document.querySelector(`${containerId} .hero-letter`)) {
     animate(`${containerId} .hero-letter`, {
       opacity: [0, 1],
       y: [25, 0],

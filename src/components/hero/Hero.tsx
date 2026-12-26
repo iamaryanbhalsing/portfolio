@@ -11,6 +11,8 @@ import { useIsTouchDevice } from "@/hooks/useIsTouchDevice";
 import { StatCounter } from "@/components/ui/StatCounter";
 import { TypingText } from "@/components/ui/TypingText";
 
+const HERO_NAME = "Aryan Bhalsing";
+
 export function Hero() {
   const heroRef = useRef<HTMLDivElement>(null);
   const photoRef = useRef<HTMLDivElement>(null);
@@ -144,8 +146,19 @@ export function Hero() {
         </div>
 
         {/* Name — letter-by-letter animated reveal */}
-        <h1 className="hero-title font-heading text-3xl min-[380px]:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-none mb-4 animated-gradient-text">
-          Aryan Bhalsing
+        <h1
+          className="hero-title font-heading text-3xl min-[380px]:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-none mb-4 animated-gradient-text"
+          aria-label={HERO_NAME}
+        >
+          {HERO_NAME.split("").map((char, index) =>
+            char === " " ? (
+              " "
+            ) : (
+              <span key={index} className="hero-letter" aria-hidden="true">
+                {char}
+              </span>
+            )
+          )}
         </h1>
 
         {/* Value proposition — typing animation */}

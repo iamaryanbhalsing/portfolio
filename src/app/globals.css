@@ -295,12 +295,28 @@
 }
 
 .animated-gradient-text {
-  background: linear-gradient(135deg, #38BDF8, #22C55E, #0EA5E9, #38BDF8);
+  --gradient-text: linear-gradient(135deg, #38BDF8, #22C55E, #0EA5E9, #38BDF8);
+  color: #38BDF8;
+  background-image: var(--gradient-text);
   background-size: 300% 300%;
   animation: gradientFlow 4s ease infinite;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .animated-gradient-text,
+  .animated-gradient-text .hero-letter {
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Inline-block letter spans need their own clipped gradient background */
+  .animated-gradient-text .hero-letter {
+    background-image: var(--gradient-text);
+    background-size: 300% 300%;
+    background-position: 0% 50%;
+    animation: gradientFlow 4s ease infinite;
+  }
 }
 
 /* Hero floating particles */
@@ -354,10 +370,9 @@
   z-index: 5;
 }
 
-/* Hero letter reveal */
+/* Hero letter reveal — visible by default so JS failure never hides the name */
 .hero-letter {
   display: inline-block;
-  opacity: 0;
 }
 
 /* Music player slider */
