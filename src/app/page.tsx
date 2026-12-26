@@ -14,6 +14,7 @@ import { GitHubStats } from "@/components/github/GitHubStats";
 import { ContributionHeatmap } from "@/components/github/ContributionHeatmap";
 import { About } from "@/components/about/About";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { DoomsdayBackground } from "@/components/background/DoomsdayBackground";
 import { AnimatedMesh } from "@/components/background/AnimatedMesh";
 import { SakuraRain } from "@/components/background/SakuraRain";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
@@ -44,6 +45,7 @@ export default function Home() {
 
   return (
     <>
+      <DoomsdayBackground />
       <AnimatedMesh />
       <SakuraRain />
       <ScrollProgress />

@@ -5,6 +5,7 @@ import { audioState } from "@/lib/audioState";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useIsTouchDevice } from "@/hooks/useIsTouchDevice";
 import { useMeshEnabled } from "@/lib/meshState";
+import { useDoomsdayEnabled } from "@/lib/doomsdayState";
 
 export function AnimatedMesh() {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -14,11 +15,12 @@ export function AnimatedMesh() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const isTouchDevice = useIsTouchDevice();
   const meshEnabled = useMeshEnabled();
+  const doomsday = useDoomsdayEnabled();
 
   useEffect(() => {
-    // Skip the continuous SVG animation when disabled, on touch devices, and
-    // for users who prefer reduced motion — purely decorative and costly.
-    if (!meshEnabled || prefersReducedMotion || isTouchDevice) return;
+    // Skip the continuous SVG animation when Doomsday is active, when
+    // disabled, on touch devices, and for users who prefer reduced motion.
+    if (doomsday || !meshEnabled || prefersReducedMotion || isTouchDevice) return;
 
     const svg = svgRef.current;
     if (!svg) return;
@@ -150,9 +152,9 @@ export function AnimatedMesh() {
       window.removeEventListener("mousemove", handleMouse);
       cancelAnimationFrame(frameRef.current);
     };
-  }, [meshEnabled, prefersReducedMotion, isTouchDevice]);
+  }, [doomsday, meshEnabled, prefersReducedMotion, isTouchDevice]);
 
-  if (prefersReducedMotion || isTouchDevice) return null;
+  if (doomsday || prefersReducedMotion || isTouchDevice) return null;
 
   const lineCount = (25 * 24) / 2;
 

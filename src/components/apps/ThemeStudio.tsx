@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/ThemeProvider";
 import { useSakura, setSakuraEnabled } from "@/lib/sakuraState";
 import { useMeshEnabled, setMeshEnabled } from "@/lib/meshState";
+import { useDoomsdayEnabled, setDoomsdayEnabled } from "@/lib/doomsdayState";
 import { useCursorContext } from "@/components/cursor/CursorProvider";
 import { CURSOR_THEMES, type CursorThemeKey } from "@/components/cursor/CursorThemes";
 
@@ -18,6 +19,7 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
   const { theme, setTheme, accent, setAccent, customHue, setCustomHue, mounted } = useTheme();
   const sakura = useSakura();
   const mesh = useMeshEnabled();
+  const doomsday = useDoomsdayEnabled();
   const { cursorTheme, setCursorTheme } = useCursorContext();
   const [copied, setCopied] = useState<"link" | "css" | null>(null);
 
@@ -37,6 +39,8 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
     url.searchParams.set("accent", accent);
     if (customHue !== null) url.searchParams.set("hue", String(customHue));
     else url.searchParams.delete("hue");
+    if (doomsday) url.searchParams.set("doomsday", "on");
+    else url.searchParams.delete("doomsday");
     void copy(url.toString(), "link");
   };
 
@@ -158,6 +162,20 @@ export function ThemeStudio({ onClose }: { onClose: () => void }) {
             onClick={() => setMeshEnabled(!mesh)}
             aria-label="Toggle animated mesh"
             aria-pressed={mesh}
+          />
+        </div>
+        <div className="app-toggle-row">
+          <div>
+            <div className="app-label">Doomsday 🌑</div>
+            <div className="app-muted">Dark 3D light, dense dust &amp; floating fragments</div>
+          </div>
+          <button
+            type="button"
+            className="app-switch"
+            data-on={doomsday}
+            onClick={() => setDoomsdayEnabled(!doomsday)}
+            aria-label="Toggle Doomsday background"
+            aria-pressed={doomsday}
           />
         </div>
       </div>
