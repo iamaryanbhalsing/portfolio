@@ -1,4 +1,5 @@
 import type { ProjectCategory } from "@/config/projects";
+import type { AppId } from "@/config/apps";
 
 export type TerminalLineType =
   | "input"
@@ -27,6 +28,7 @@ export type TerminalEffect =
   | { kind: "theme"; value: string }
   | { kind: "accent"; value: string }
   | { kind: "navigate"; target: string }
+  | { kind: "openApp"; app: AppId | "palette" }
   | { kind: "close" };
 
 export type CommandResult =

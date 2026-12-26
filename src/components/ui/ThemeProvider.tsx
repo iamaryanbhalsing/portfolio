@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useSyncExternalStore, ReactNode } from "react";
 
 type Theme = "dark" | "ocean" | "forest" | "sunset" | "purple";
 type Accent = "sky" | "emerald" | "amber" | "rose" | "violet";
@@ -10,6 +10,8 @@ interface ThemeContextValue {
   setTheme: (theme: Theme) => void;
   accent: Accent;
   setAccent: (accent: Accent) => void;
+  customHue: number | null;
+  setCustomHue: (hue: number | null) => void;
   mounted: boolean;
 }
 
@@ -18,21 +20,82 @@ const ThemeContext = createContext<ThemeContextValue>({
   setTheme: () => {},
   accent: "sky",
   setAccent: () => {},
+  customHue: null,
+  setCustomHue: () => {},
   mounted: false,
 });
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [accent, setAccent] = useState<Accent>("sky");
-  const [mounted, setMounted] = useState(false);
+function applyCustomHue(hue: number | null) {
+  const root = document.documentElement;
+  const properties = [
+    "--brand",
+    "--brand-soft",
+    "--brand-dark",
+    "--brandSecondary",
+    "--ring",
+  ];
 
-  useEffect(() => {
-    const storedTheme = localStorage.getItem("portfolio-theme") as Theme | null;
-    const storedAccent = localStorage.getItem("portfolio-accent") as Accent | null;
-    if (storedTheme) setTheme(storedTheme);
-    if (storedAccent) setAccent(storedAccent);
-    setMounted(true);
-  }, []);
+  if (hue === null) {
+    properties.forEach((prop) => root.style.removeProperty(prop));
+    return;
+  }
+
+  const h = ((Math.round(hue) % 360) + 360) % 360;
+  root.style.setProperty("--brand", `hsl(${h} 90% 60%)`);
+  root.style.setProperty("--brand-soft", `hsl(${h} 85% 50%)`);
+  root.style.setProperty("--brand-dark", `hsl(${h} 80% 38%)`);
+  root.style.setProperty("--brandSecondary", `hsl(${(h + 100) % 360} 70% 55%)`);
+  root.style.setProperty("--ring", `hsl(${h} 90% 60%)`);
+}
+
+function getInitialPreferences() {
+  const fallback = { theme: "dark" as Theme, accent: "sky" as Accent, customHue: null as number | null };
+  if (typeof window === "undefined") return fallback;
+
+  const params = new URLSearchParams(window.location.search);
+  const urlTheme = params.get("theme") as Theme | null;
+  const urlAccent = params.get("accent") as Accent | null;
+  const urlHue = params.get("hue");
+  let storedTheme: string | null = null;
+  let storedAccent: string | null = null;
+  let storedHue: string | null = null;
+  try {
+    storedTheme = localStorage.getItem("portfolio-theme");
+    storedAccent = localStorage.getItem("portfolio-accent");
+    storedHue = localStorage.getItem("portfolio-hue");
+  } catch {
+    // Storage may be blocked; URL params still work.
+  }
+
+  const validTheme = [urlTheme, storedTheme].find((t) =>
+    THEMES.some((item) => item.key === t)
+  ) as Theme | undefined;
+  const validAccent = [urlAccent, storedAccent].find((a) =>
+    ACCENTS.some((item) => item.key === a)
+  ) as Accent | undefined;
+  const hueValue = [urlHue, storedHue].find(
+    (value) => value !== null && value.trim() !== "" && !Number.isNaN(Number(value))
+  );
+
+  return {
+    theme: validTheme ?? fallback.theme,
+    accent: validAccent ?? fallback.accent,
+    customHue: hueValue ? Number(hueValue) : null,
+  };
+}
+
+const subscribeNoop = () => () => {};
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [initial] = useState(getInitialPreferences);
+  const [theme, setTheme] = useState<Theme>(initial.theme);
+  const [accent, setAccent] = useState<Accent>(initial.accent);
+  const [customHue, setCustomHue] = useState<number | null>(initial.customHue);
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
     if (!mounted) return;
@@ -46,8 +109,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("portfolio-accent", accent);
   }, [accent, mounted]);
 
+  useEffect(() => {
+    if (!mounted) return;
+    applyCustomHue(customHue);
+    if (customHue === null) localStorage.removeItem("portfolio-hue");
+    else localStorage.setItem("portfolio-hue", String(customHue));
+  }, [customHue, mounted]);
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accent, setAccent, mounted }}>
+    <ThemeContext.Provider
+      value={{ theme, setTheme, accent, setAccent, customHue, setCustomHue, mounted }}
+    >
       {children}
     </ThemeContext.Provider>
   );

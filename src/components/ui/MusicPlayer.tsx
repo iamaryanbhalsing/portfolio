@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useCursorState } from "@/components/cursor/CursorProvider";
 import { audioState } from "@/lib/audioState";
-import { musicState, OPEN_MUSIC_EVENT } from "@/lib/musicState";
+import { musicState, OPEN_MUSIC_EVENT, PAUSE_MUSIC_EVENT } from "@/lib/musicState";
 import { playlist } from "@/config/music";
 
 interface YTPlayer {
@@ -208,7 +208,7 @@ export function MusicPlayer() {
     togglePlayRef.current = togglePlay;
   }, [togglePlay]);
 
-  // Allow other UI (Living Now panel) to open the player and start playback.
+  // Allow other UI (Living Now, command palette) to control playback.
   useEffect(() => {
     const handleOpen = () => {
       setIsOpen(true);
@@ -217,8 +217,19 @@ export function MusicPlayer() {
       }
     };
 
+    const handlePause = () => {
+      if (!isPlayingRef.current) return;
+      ytPlayerRef.current?.pauseVideo();
+      setIsPlaying(false);
+      audioState.update({ isPlaying: false, bass: 0, mid: 0, treble: 0, energy: 0 });
+    };
+
     window.addEventListener(OPEN_MUSIC_EVENT, handleOpen);
-    return () => window.removeEventListener(OPEN_MUSIC_EVENT, handleOpen);
+    window.addEventListener(PAUSE_MUSIC_EVENT, handlePause);
+    return () => {
+      window.removeEventListener(OPEN_MUSIC_EVENT, handleOpen);
+      window.removeEventListener(PAUSE_MUSIC_EVENT, handlePause);
+    };
   }, []);
 
   const handleVolume = useCallback(

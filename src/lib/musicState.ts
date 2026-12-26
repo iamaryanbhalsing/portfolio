@@ -14,6 +14,8 @@ export interface MusicSnapshot {
 
 /** Fired on `window` to open the music player and start playback. */
 export const OPEN_MUSIC_EVENT = "portfolio:open-music";
+/** Fired on `window` to pause playback from the command palette. */
+export const PAUSE_MUSIC_EVENT = "portfolio:pause-music";
 
 let snapshot: MusicSnapshot = {
   isPlaying: false,

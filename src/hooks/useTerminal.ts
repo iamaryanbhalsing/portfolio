@@ -9,6 +9,7 @@ import {
 import { skillCategories } from "@/config/skills";
 import { certifications } from "@/config/certifications";
 import { personalOS } from "@/config/personalOs";
+import { openApp, type ActiveApp } from "@/lib/appState";
 import {
   ACCENTS,
   THEMES,
@@ -140,6 +141,10 @@ const HELP_GROUPS: { title: string; commands: string[] }[] = [
   {
     title: "portfolio",
     commands: ["projects", "skills", "experience", "education", "certifications", "github"],
+  },
+  {
+    title: "apps",
+    commands: ["apps", "cyberlab", "studio", "mixer", "offer"],
   },
   {
     title: "fun",
@@ -701,6 +706,30 @@ registerCommand("echo", {
   handler: (args) => [line("output", args.join(" "))],
 });
 
+// === INTERACTIVE APPS ===
+function launchApp(
+  name: string,
+  app: Exclude<ActiveApp, null>,
+  description: string,
+  aliases?: string[]
+) {
+  registerCommand(name, {
+    description,
+    usage: name,
+    aliases,
+    handler: () => ({
+      lines: [line("success", `Launching ${description.toLowerCase()}...`)],
+      effect: { kind: "openApp", app },
+    }),
+  });
+}
+
+launchApp("apps", "palette", "Open the app launcher / command palette", ["palette", "launcher"]);
+launchApp("cyberlab", "cyberlab", "Open Cyber Lab security tools", ["cyber", "crypto"]);
+launchApp("studio", "studio", "Open Theme Studio", ["customize", "themes"]);
+launchApp("mixer", "mixer", "Open the Soundscape Mixer", ["soundscape", "ambient"]);
+launchApp("offer", "offer", "Open the Hire Me Offer Builder", ["brief", "proposal"]);
+
 // === CLEAR (special — handled externally) ===
 registerCommand("clear", {
   description: "Clear the terminal screen",
@@ -785,6 +814,10 @@ export function useTerminal({
           break;
         case "navigate":
           onNavigate?.(effect.target);
+          break;
+        case "openApp":
+          openApp(effect.app as Exclude<ActiveApp, null>);
+          onClose?.();
           break;
         case "close":
           onClose?.();

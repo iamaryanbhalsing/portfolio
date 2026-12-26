@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import "@/styles/cursor.css";
+import "@/styles/apps.css";
 import { LenisProvider } from "@/components/ui/LenisProvider";
 import { CursorProvider } from "@/components/cursor/CursorProvider";
 import { CustomCursor } from "@/components/cursor/CustomCursor";
@@ -10,6 +11,7 @@ import { CursorSpotlight } from "@/components/cursor/CursorSpotlight";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { ServiceWorkerRegistration } from "@/components/ui/ServiceWorkerRegistration";
 import { MusicPlayer } from "@/components/ui/MusicPlayer";
+import { AppHost } from "@/components/apps/AppHost";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -114,6 +116,7 @@ export default function RootLayout({
               <CustomCursor />
               <CursorSpotlight />
               <MusicPlayer />
+              <AppHost />
               {children}
             </CursorProvider>
           </LenisProvider>

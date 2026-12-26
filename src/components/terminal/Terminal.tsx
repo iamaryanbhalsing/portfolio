@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useKeyboardShortcut } from "@/hooks/useKeyboardShortcut";
+import { OPEN_TERMINAL_EVENT } from "@/lib/appState";
 import { useCursorState } from "@/components/cursor/CursorProvider";
 import { TerminalWindow } from "./TerminalWindow";
 import { TerminalToggle } from "./TerminalToggle";
@@ -25,6 +26,12 @@ export function Terminal() {
     onTrigger: () => setIsOpen(false),
     enabled: isOpen,
   });
+
+  useEffect(() => {
+    const handleOpen = () => setIsOpen(true);
+    window.addEventListener(OPEN_TERMINAL_EVENT, handleOpen);
+    return () => window.removeEventListener(OPEN_TERMINAL_EVENT, handleOpen);
+  }, []);
 
   return (
     <>

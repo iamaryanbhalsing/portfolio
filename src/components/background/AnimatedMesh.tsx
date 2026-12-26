@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { audioState } from "@/lib/audioState";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useIsTouchDevice } from "@/hooks/useIsTouchDevice";
+import { useMeshEnabled } from "@/lib/meshState";
 
 export function AnimatedMesh() {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -12,11 +13,12 @@ export function AnimatedMesh() {
   const beatRef = useRef<number>(0);
   const prefersReducedMotion = usePrefersReducedMotion();
   const isTouchDevice = useIsTouchDevice();
+  const meshEnabled = useMeshEnabled();
 
   useEffect(() => {
-    // Skip the continuous SVG animation on touch devices and for users who
-    // prefer reduced motion — it is purely decorative and costly on mobile.
-    if (prefersReducedMotion || isTouchDevice) return;
+    // Skip the continuous SVG animation when disabled, on touch devices, and
+    // for users who prefer reduced motion — purely decorative and costly.
+    if (!meshEnabled || prefersReducedMotion || isTouchDevice) return;
 
     const svg = svgRef.current;
     if (!svg) return;
@@ -148,7 +150,7 @@ export function AnimatedMesh() {
       window.removeEventListener("mousemove", handleMouse);
       cancelAnimationFrame(frameRef.current);
     };
-  }, [prefersReducedMotion, isTouchDevice]);
+  }, [meshEnabled, prefersReducedMotion, isTouchDevice]);
 
   if (prefersReducedMotion || isTouchDevice) return null;
 
